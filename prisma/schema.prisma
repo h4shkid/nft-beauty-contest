@@ -1,0 +1,141 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model NFT {
+  id           Int          @id @default(autoincrement())
+  tokenId      Int          @unique
+  imageUrl     String
+  name         String?
+  eloRating    Float        @default(1500)
+  uncertainty  Float        @default(350)
+  totalVotes   Int          @default(0)
+  wins         Int          @default(0)
+  losses       Int          @default(0)
+  draws        Int          @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  
+  comparisonsAsFirst  Comparison[] @relation("firstNFT")
+  comparisonsAsSecond Comparison[] @relation("secondNFT")
+  
+  @@index([eloRating(sort: Desc)])
+  @@index([uncertainty(sort: Desc)])
+  @@index([totalVotes])
+}
+
+model User {
+  id               String       @id @default(cuid())
+  sessionId        String       @unique
+  consensusScore   Float        @default(0)
+  discoveryScore   Float        @default(0)
+  volumeScore      Float        @default(0)
+  totalScore       Float        @default(0)
+  totalVotes       Int          @default(0)
+  currentStreak    Int          @default(0)
+  maxStreak        Int          @default(0)
+  badges           Badge[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  
+  votes            Vote[]
+  
+  @@index([totalScore(sort: Desc)])
+  @@index([sessionId])
+}
+
+model Contest {
+  id              Int          @id @default(autoincrement())
+  status          ContestStatus @default(PENDING)
+  startTime       DateTime?
+  endTime         DateTime?
+  totalVotes      Int          @default(0)
+  uniqueVoters    Int          @default(0)
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  
+  comparisons     Comparison[]
+  votes           Vote[]
+}
+
+model Comparison {
+  id              Int          @id @default(autoincrement())
+  contestId       Int
+  firstNFTId      Int
+  secondNFTId     Int
+  result          ComparisonResult?
+  firstRatingBefore  Float
+  secondRatingBefore Float
+  firstRatingAfter   Float?
+  secondRatingAfter  Float?
+  createdAt       DateTime     @default(now())
+  
+  contest         Contest      @relation(fields: [contestId], references: [id])
+  firstNFT        NFT          @relation("firstNFT", fields: [firstNFTId], references: [id])
+  secondNFT       NFT          @relation("secondNFT", fields: [secondNFTId], references: [id])
+  votes           Vote[]
+  
+  @@index([contestId])
+  @@index([firstNFTId, secondNFTId])
+}
+
+model Vote {
+  id              Int          @id @default(autoincrement())
+  userId          String
+  contestId       Int
+  comparisonId    Int
+  choice          VoteChoice
+  timeTaken       Int          // milliseconds
+  createdAt       DateTime     @default(now())
+  
+  user            User         @relation(fields: [userId], references: [id])
+  contest         Contest      @relation(fields: [contestId], references: [id])
+  comparison      Comparison   @relation(fields: [comparisonId], references: [id])
+  
+  @@index([userId])
+  @@index([contestId])
+  @@index([comparisonId])
+}
+
+model Badge {
+  id              Int          @id @default(autoincrement())
+  userId          String
+  type            BadgeType
+  earnedAt        DateTime     @default(now())
+  
+  user            User         @relation(fields: [userId], references: [id])
+  
+  @@unique([userId, type])
+}
+
+enum ContestStatus {
+  PENDING
+  ACTIVE
+  COMPLETED
+}
+
+enum ComparisonResult {
+  FIRST_WIN
+  SECOND_WIN
+  DRAW
+}
+
+enum VoteChoice {
+  FIRST
+  SECOND
+  SKIP
+}
+
+enum BadgeType {
+  ORACLE
+  TASTEMAKER
+  MARATHON
+  CONTRARIAN
+  SPEED_DEMON
+  STREAK_MASTER
+}

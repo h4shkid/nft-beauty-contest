@@ -1,0 +1,7 @@
+{
+  "/api/pairs/next/route": "app/api/pairs/next/route.js",
+  "/api/contest/status/route": "app/api/contest/status/route.js",
+  "/api/contest/[id]/route": "app/api/contest/[id]/route.js",
+  "/api/leaderboard/route": "app/api/leaderboard/route.js",
+  "/page": "app/page.js"
+}
